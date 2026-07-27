@@ -1,59 +1,102 @@
-import { createContext,useContext,useEffect,useState } from "react";
-const BookContext=createContext();
+import { createContext, useContext, useEffect, useState } from "react";
 
-export const BookProvider=({children})=>{
-    const [books,setBooks]=
-    useState(()=>{
-        const savedBooks=
-        localStorage.getItem("books");
-        return savedBooks ?
-        JSON.parse(savedBooks) : [];
-    });
-    const [search,setSearch]=useState("");
+export const BookContext = createContext();
 
-    useEffect(()=>{
-        localStorage.setItem("books",JSON.stringify(books));
-    },[books]);
+export const BookProvider = ({ children }) => {
+  // Library Books
+  const [books, setBooks] = useState(() => {
+    const savedBooks = localStorage.getItem("books");
+    return savedBooks ? JSON.parse(savedBooks) : [];
+  });
 
+  // Search Input
+  const [search, setSearch] = useState("");
 
-    const addBook=(book)=>{
-        setBooks((prev)=>[...prev,
-            book
-        ]);     
-    };
+  // API Search Results
+  const [searchResults, setSearchResults] = useState([]);
 
-    const deleteBook=(id)=>{
-        setBooks((prev)=>
-        prev.filter((book)=>book.id !==id));
-    };
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-    const updateBook=(updatedBook)=>{
-        setBooks((prev)=>
-        prev.map((book)=>
-        book.id===updatedBook.id ? updatedBook:book));
-    };
+  // Save Library in LocalStorage
+  useEffect(() => {
+    localStorage.setItem("books", JSON.stringify(books));
+  }, [books]);
 
-    const filteredBooks = books.filter((book) => {
+  // Add Book
+  const addBook = (book) => {
+    const alreadyExists = books.some(
+      (item) =>
+        item.title === book.title &&
+        item.author === book.author
+    );
+
+    if (alreadyExists) {
+      alert("Book already exists in your library.");
+      return;
+    }
+
+    setBooks((prev) => [
+      ...prev,
+      {
+        ...book,
+        id: crypto.randomUUID(),
+      },
+    ]);
+  };
+
+  // Delete Book
+  const deleteBook = (id) => {
+    setBooks((prev) => prev.filter((book) => book.id !== id));
+  };
+
+  // Update Book
+  const updateBook = (updatedBook) => {
+    setBooks((prev) =>
+      prev.map((book) =>
+        book.id === updatedBook.id ? updatedBook : book
+      )
+    );
+  };
+
+  // Search Library
+  const filteredBooks = books.filter((book) => {
     const keyword = search.toLowerCase();
 
     return (
-        book.title.toLowerCase().includes(keyword) ||
-        book.author.toLowerCase().includes(keyword)
-      );
-    });
-    return(
-        <BookContext.Provider
-        value={{
-            books,
-            filteredBooks,
-            search,
-            setSearch,
-            addBook,
-            deleteBook,
-            updateBook
-        }}
-        >{children}</BookContext.Provider>
+      book.title.toLowerCase().includes(keyword) ||
+      book.author.toLowerCase().includes(keyword)
     );
+  });
+
+  return (
+    <BookContext.Provider
+      value={{
+        books,
+        setBooks,
+
+        filteredBooks,
+
+        search,
+        setSearch,
+
+        searchResults,
+        setSearchResults,
+
+        loading,
+        setLoading,
+
+        error,
+        setError,
+
+        addBook,
+        deleteBook,
+        updateBook,
+      }}
+    >
+      {children}
+    </BookContext.Provider>
+  );
 };
-export const useBooks=()=>
-useContext(BookContext);
+
+export const useBooks = () => useContext(BookContext);
